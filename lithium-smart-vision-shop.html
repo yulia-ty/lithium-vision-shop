@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>锂电智瞳 - 锂电池极片AI检测智能体</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #0066cc;
+            --secondary-color: #00d4ff;
+            --accent-orange: #ff6b35;
+            --accent-green: #10b981;
+            --dark-bg: #0a1628;
+            --light-bg: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            line-height: 1.6;
+            color: var(--text-primary);
+            background: var(--light-bg);
+            padding-bottom: 90px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1rem 1rem 0.8rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .brand-info h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.1rem;
+        }
+
+        .brand-info p {
+            font-size: 0.75rem;
+            opacity: 0.9;
+        }
+
+        /* Banner */
+        .banner {
+            background: linear-gradient(135deg, var(--dark-bg), #1a365d);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+        }
+
+        .banner h2 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .banner p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        /* Product Section */
+        .products-section {
+            padding: 1.5rem 1rem;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 2px;
+        }
+
+        /* Product Card */
+        .product-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Multiple Images Layout */
+        .product-images-slider {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .product-images-slider::-webkit-scrollbar {
+            display: none;
+        }
+
+        .product-images-slider .slide {
+            flex: 0 0 100%;
+            scroll-snap-align: start;
+        }
+
+        .product-images-slider .slide img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .image-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.5));
+        }
+
+        .indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .indicator.active {
+            background: white;
+        }
+
+        .product-info {
+            padding: 1.2rem;
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.8rem;
+        }
+
+        .product-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .product-badge {
+            background: linear-gradient(135deg, var(--accent-orange), #ff8c42);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .product-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .product-specs {
+            background: var(--light-bg);
+            padding: 0.8rem 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .spec-item:last-child {
+            border-bottom: none;
+        }
+
+        .spec-label {
+            color: var(--text-secondary);
+        }
+
+        .spec-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .product-price {
+            display: flex;
+            align-items: baseline;
+            gap: 0.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .price-symbol {
+            color: var(--accent-orange);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .price-value {
+            color: var(--accent-orange);
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .price-unit {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .original-price {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-left: 0.5rem;
+        }
+
+        /* Action Buttons */
+        .product-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+        }
+
+        .btn {
+            padding: 0.9rem 1rem;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.95);
+            background: var(--light-bg);
+        }
+
+        /* Footer Contact Bar */
+        .footer-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .contact-info {
+            padding: 0.8rem;
+            text-align: center;
+            background: linear-gradient(135deg, var(--dark-bg), #1a365d);
+            color: white;
+        }
+
+        .contact-info h3 {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .wechat-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            padding: 0.5rem 0.8rem;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+        }
+
+        .wechat-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent-green);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .wechat-details {
+            text-align: left;
+            flex: 1;
+        }
+
+        .wechat-details strong {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.1rem;
+        }
+
+        .wechat-details p {
+            font-size: 0.7rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .footer-bottom {
+            background: white;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 0.5rem 0.8rem;
+            font-size: 0.7rem;
+        }
+
+        .footer-bottom p {
+            margin: 0;
+        }
+
+        /* Floating Contact Button */
+        .floating-contact {
+            position: fixed;
+            bottom: 120px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-green), #34d399);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+            z-index: 99;
+            text-decoration: none;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        /* Category Tabs */
+        .category-tabs {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0 1rem;
+            margin-bottom: 1rem;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .category-tab {
+            padding: 0.6rem 1.2rem;
+            background: white;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            white-space: nowrap;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .category-tab.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Scrollbar styling */
+        .category-tabs::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-area">
+            <div class="logo-icon">🔋</div>
+            <div class="brand-info">
+                <h1>锂电智瞳</h1>
+                <p>专业的锂电池极片AI检测智能体</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner -->
+    <section class="banner">
+        <h2>让AI赋能每一条极片生产线</h2>
+        <p>专为中小企业打造的高性价比检测产品</p>
+    </section>
+
+    <!-- Business Model Section -->
+    <section style="padding: 1.2rem 1rem; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); margin: 1rem; border-radius: 16px;">
+        <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 0.8rem; color: var(--primary-color);">💎 产品体系</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="color: var(--accent-orange); font-weight: 600;">🎯 检测设备</span>
+                <span>8-25万，覆盖不同规模产线</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="color: var(--primary-color); font-weight: 600;">🔄 智能体订阅</span>
+                <span>月费1000-3000元，持续服务</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="color: var(--accent-green); font-weight: 600;">⭐ 增值服务</span>
+                <span>模型升级、算力包、专家运维</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Category Tabs -->
+    <div class="category-tabs">
+        <a href="#" class="category-tab active">全部产品</a>
+        <a href="#" class="category-tab">检测设备</a>
+        <a href="#" class="category-tab">智能体订阅</a>
+        <a href="#" class="category-tab">高阶服务</a>
+    </div>
+
+    <!-- Products Section -->
+    <section class="products-section">
+        <h3 class="section-title">检测设备</h3>
+
+        <!-- Product 1: 基础款 -->
+        <div class="product-card">
+            <div class="product-image">
+                <img src="硬件_副本.png" alt="锂电智瞳基础款检测设备">
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">锂电智瞳基础款 检测设备</h4>
+                    <span class="product-badge">入门首选</span>
+                </div>
+                <p class="product-description">专为初创企业和小型产线设计，提供基础极片检测功能，操作简单，性价比极高。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">适配产线</span>
+                        <span class="spec-value">1-3条产线</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测精度</span>
+                        <span class="spec-value">3-5μm</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测速度</span>
+                        <span class="spec-value">80-100m/min</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测功能</span>
+                        <span class="spec-value">基础极片检测</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">交付周期</span>
+                        <span class="spec-value">1-2周</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">8</span>
+                    <span class="price-value" style="font-size: 1.2rem;">万</span>
+                    <span class="price-unit">/套</span>
+                    <span class="original-price">¥10万</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product 2: 进阶款 -->
+        <div class="product-card">
+            <div class="product-image">
+                <img src="硬件_副本.png" alt="锂电智瞳进阶款检测设备">
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">锂电智瞳进阶款 检测设备</h4>
+                    <span class="product-badge">热销</span>
+                </div>
+                <p class="product-description">面向成长型企业，兼容多种极片类型，支持更多产线同时检测，软硬一体化方案。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">适配产线</span>
+                        <span class="spec-value">3-6条产线</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测精度</span>
+                        <span class="spec-value">2-3μm</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测速度</span>
+                        <span class="spec-value">100-120m/min</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测功能</span>
+                        <span class="spec-value">多种极片类型</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">交付周期</span>
+                        <span class="spec-value">2-3周</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">12</span>
+                    <span class="price-value" style="font-size: 1.2rem;">万</span>
+                    <span class="price-unit">/套</span>
+                    <span class="original-price">¥15万</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product 3: 定制款 -->
+        <div class="product-card">
+            <div class="product-image">
+                <img src="硬件_副本.png" alt="锂电智瞳定制款深度解决方案">
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">锂电智瞳定制款 深度解决方案</h4>
+                    <span class="product-badge">旗舰</span>
+                </div>
+                <p class="product-description">针对大型企业或特殊需求，提供深度定制方案，包含硬件定制、特殊场景适配等。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">适配产线</span>
+                        <span class="spec-value">6条以上/定制</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测精度</span>
+                        <span class="spec-value">1-2μm</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测速度</span>
+                        <span class="spec-value">150m/min+</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">检测功能</span>
+                        <span class="spec-value">全场景深度定制</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">交付周期</span>
+                        <span class="spec-value">4-6周</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">15-25</span>
+                    <span class="price-value" style="font-size: 1.2rem;">万</span>
+                    <span class="price-unit">/套</span>
+                    <span class="original-price">¥30万</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 智能体订阅 Section -->
+    <section class="products-section">
+        <h3 class="section-title">分层检测智能体订阅</h3>
+
+        <!-- SaaS Standard -->
+        <div class="product-card">
+            <div class="product-image" style="position: relative;">
+                <div class="product-images-slider">
+                    <div class="slide">
+                        <img src="软件服务：感知与执行层.png" alt="感知与执行层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：认知与决策层 .png" alt="认知与决策层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：协同与生态层 .png" alt="协同与生态层">
+                    </div>
+                </div>
+                <div class="image-indicators">
+                    <div class="indicator active"></div>
+                    <div class="indicator"></div>
+                    <div class="indicator"></div>
+                </div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">标准版智能体订阅</h4>
+                    <span class="product-badge">推荐</span>
+                </div>
+                <p class="product-description">基础AI检测能力，适合小型产线，持续算法更新，云端数据管理。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">检测算法</span>
+                        <span class="spec-value">基础模型</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">数据存储</span>
+                        <span class="spec-value">云端存储</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">技术支持</span>
+                        <span class="spec-value">邮件支持</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">算法更新</span>
+                        <span class="spec-value">季度更新</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">1,000</span>
+                    <span class="price-unit">/月</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- SaaS Professional -->
+        <div class="product-card">
+            <div class="product-image" style="position: relative;">
+                <div class="product-images-slider">
+                    <div class="slide">
+                        <img src="软件服务：感知与执行层.png" alt="感知与执行层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：认知与决策层 .png" alt="认知与决策层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：协同与生态层 .png" alt="协同与生态层">
+                    </div>
+                </div>
+                <div class="image-indicators">
+                    <div class="indicator active"></div>
+                    <div class="indicator"></div>
+                    <div class="indicator"></div>
+                </div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">专业版智能体订阅</h4>
+                    <span class="product-badge">热销</span>
+                </div>
+                <p class="product-description">增强AI检测能力，支持多种缺陷类型，适合中大型产线，实时数据分析。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">检测算法</span>
+                        <span class="spec-value">增强模型</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">数据存储</span>
+                        <span class="spec-value">云+边存储</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">技术支持</span>
+                        <span class="spec-value">在线+电话</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">算法更新</span>
+                        <span class="spec-value">月度更新</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">2,000</span>
+                    <span class="price-unit">/月</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- SaaS Flagship -->
+        <div class="product-card">
+            <div class="product-image" style="position: relative;">
+                <div class="product-images-slider">
+                    <div class="slide">
+                        <img src="软件服务：感知与执行层.png" alt="感知与执行层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：认知与决策层 .png" alt="认知与决策层">
+                    </div>
+                    <div class="slide">
+                        <img src="软件服务：协同与生态层 .png" alt="协同与生态层">
+                    </div>
+                </div>
+                <div class="image-indicators">
+                    <div class="indicator active"></div>
+                    <div class="indicator"></div>
+                    <div class="indicator"></div>
+                </div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">旗舰版智能体订阅</h4>
+                    <span class="product-badge">旗舰</span>
+                </div>
+                <p class="product-description">全功能AI检测能力，深度学习定制，适合大型企业，完整的云边端协同平台。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">检测算法</span>
+                        <span class="spec-value">深度定制</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">数据存储</span>
+                        <span class="spec-value">私有云部署</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">技术支持</span>
+                        <span class="spec-value">7×24专属</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">算法更新</span>
+                        <span class="spec-value">实时更新</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">3,000</span>
+                    <span class="price-unit">/月</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Premium Services Section -->
+    <section class="products-section">
+        <h3 class="section-title">高阶服务</h3>
+
+        <!-- Model Upgrade -->
+        <div class="product-card">
+            <div class="product-image">
+                <div style="font-size: 3rem;">🔄</div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">AI模型升级服务</h4>
+                    <span class="product-badge">增值</span>
+                </div>
+                <p class="product-description">针对新缺陷类型或特殊场景的模型训练和升级服务，持续提升检测精度。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">服务类型</span>
+                        <span class="spec-value">模型训练+部署</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">样本需求</span>
+                        <span class="spec-value">客户提供样本</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">交付内容</span>
+                        <span class="spec-value">新模型+测试报告</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">服务周期</span>
+                        <span class="spec-value">2-4周</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">5,000</span>
+                    <span class="price-unit">/次起</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Computing Power -->
+        <div class="product-card">
+            <div class="product-image">
+                <div style="font-size: 3rem;">⚡</div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">算力包服务</h4>
+                    <span class="product-badge">灵活</span>
+                </div>
+                <p class="product-description">额外的云端算力资源，支持大规模数据处理和模型训练，按需付费。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">算力类型</span>
+                        <span class="spec-value">GPU云算力</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">计费方式</span>
+                        <span class="spec-value">按时计费</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">适用场景</span>
+                        <span class="spec-value">批量检测/训练</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">服务保障</span>
+                        <span class="spec-value">99.9%可用性</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">50</span>
+                    <span class="price-unit">/小时起</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expert Service -->
+        <div class="product-card">
+            <div class="product-image">
+                <div style="font-size: 3rem;">👨‍🔧</div>
+            </div>
+            <div class="product-info">
+                <div class="product-header">
+                    <h4 class="product-title">专家运维服务</h4>
+                    <span class="product-badge">专业</span>
+                </div>
+                <p class="product-description">资深工程师驻场或远程运维服务，确保系统稳定运行，快速响应问题。</p>
+                <div class="product-specs">
+                    <div class="spec-item">
+                        <span class="spec-label">服务方式</span>
+                        <span class="spec-value">驻场/远程</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">响应时间</span>
+                        <span class="spec-value">2小时内</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">服务内容</span>
+                        <span class="spec-value">系统监控+维护</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">服务周期</span>
+                        <span class="spec-value">按月/年订阅</span>
+                    </div>
+                </div>
+                <div class="product-price">
+                    <span class="price-symbol">¥</span>
+                    <span class="price-value">8,000</span>
+                    <span class="price-unit">/月起</span>
+                </div>
+                <div class="product-actions">
+                    <a href="#" class="btn btn-primary">
+                        <span>💬</span>
+                        联系客服购买
+                    </a>
+                    <a href="#" class="btn btn-secondary">
+                        <span>📋</span>
+                        查看详情
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Contact Button -->
+    <a href="#" class="floating-contact">💬</a>
+
+    <!-- Footer Contact Bar -->
+    <div class="footer-bar">
+        <div class="contact-info">
+            <h3>💬 客服微信：LithiumVision2026</h3>
+            <div class="wechat-info">
+                <div class="wechat-icon">📱</div>
+                <div class="wechat-details">
+                    <p>扫码或搜索微信号咨询产品详情</p>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 锂电智瞳 - 锂电池极片AI检测智能体</p>
+        </div>
+    </div>
+
+    <script>
+        // 图片轮播功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const sliders = document.querySelectorAll('.product-images-slider');
+
+            sliders.forEach(slider => {
+                const indicators = slider.parentElement.querySelectorAll('.indicator');
+                const slides = slider.querySelectorAll('.slide');
+
+                slider.addEventListener('scroll', function() {
+                    const scrollLeft = slider.scrollLeft;
+                    const slideWidth = slider.offsetWidth;
+                    const activeIndex = Math.round(scrollLeft / slideWidth);
+
+                    indicators.forEach((indicator, index) => {
+                        if (index === activeIndex) {
+                            indicator.classList.add('active');
+                        } else {
+                            indicator.classList.remove('active');
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+</html>
